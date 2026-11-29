@@ -6,12 +6,13 @@
 
 | Item | Value |
 |------|--------|
-| **Current version** | **1.1.9** (2026-11-26) |
+| **Current version** | **1.1.10** (2026-11-29) |
 | **Production branch** | `main` |
 | **Development branch** | `v1` |
-| **Tag** | `v1.1.9` |
+| **Tag** | `v1.1.10` |
 
-- **1.1.9** — current production (energy hints read any Domoticz device)
+- **1.1.10** — current production (charger Status shows the output phase while charging)
+- **1.1.9** — rollback (energy hints read any Domoticz device)
 - **1.1.8** — rollback (Tibber home with price data)
 - **1.1.7** — rollback (Easee charger observations API hotfix)
 - **1.1.6** — rollback (English UI + 1.1.5 base; charger state broken after Sep 2026)
@@ -25,7 +26,7 @@
 | **Version** | v10.11.6 |
 | **Branch** | `legacy/v10` |
 
-New installs: use **`main`** / **`v1.1.9`**.
+New installs: use **`main`** / **`v1.1.10`**.
 
 ## Install
 
@@ -34,4 +35,4 @@ git fetch --tags origin
 git checkout main
 ```
 
-See [STABLE.md](STABLE.md) · [docs/RELEASE_1.1.9.md](docs/RELEASE_1.1.9.md)
+See [STABLE.md](STABLE.md) · [docs/RELEASE_1.1.10.md](docs/RELEASE_1.1.10.md)

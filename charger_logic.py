@@ -20,6 +20,34 @@ _OUTPUT_PHASE_L123 = {
     30: (0, 1, 2),  # 3-phase
 }
 
+# Easee OutputPhaseType → (i18n kind, phase text). IT codes have no single TN conductor.
+_OUTPUT_PHASE_LABEL = {
+    10: ('1', 'L1'),
+    11: ('1', 'L1-L2'),
+    12: ('1', 'L2'),
+    13: ('1', 'L1-L3'),
+    14: ('1', 'L3'),
+    15: ('1', 'L2-L3'),
+    20: ('2', 'L1+L2'),
+    21: ('2', 'L2+L3'),
+    22: ('2', 'L1-L2 + L2-L3'),
+    30: ('3', ''),
+}
+
+
+def output_phase_label(plugin, output_phase):
+    """Short tile label for Easee observation 110, or '' when unassigned."""
+    op = easee_helpers.safe_int(plugin, output_phase, 0)
+    spec = _OUTPUT_PHASE_LABEL.get(op)
+    if spec:
+        kind, phases = spec
+        if kind == '3':
+            return easee_i18n.t(plugin, 'phase.3')
+        return easee_i18n.t(plugin, 'phase.' + kind, phases=phases)
+    if op:
+        return easee_i18n.t(plugin, 'phase.unknown', n=op)
+    return ''
+
 
 def _phase_values_from_charger_keys(plugin, values, keys):
     phases = []
@@ -317,14 +345,17 @@ def compute_duration_text(plugin, start_ts):
 def build_charger_status_text(
     plugin, online, session_active, power_w, status_label, laadduur, hint,
     session_cost=None, day_cost=None, session_active_for_cost=False,
+    phase_label='',
 ):
-    """Combined Status-tegel: laadtoestand, timer, hint, sessie/dag € (v10.11)."""
+    """Combined Status-tegel: laadtoestand, timer, uitgangsfase, hint, sessie/dag €."""
     charging = session_active and power_w > 50
     if charging:
         head = f'⚡ {status_label} {laadduur}'
     else:
         head = f'{status_emoji(plugin, online, session_active)} {status_label} {laadduur}'
     parts = [head]
+    if charging and phase_label:
+        parts.append(phase_label)
     if hint:
         parts.append(hint)
     if session_cost is not None and day_cost is not None:
@@ -866,12 +897,14 @@ def poll_charger(plugin, charger):
 
     eq_lb = any(bool(v.get('loadbal')) for v in (plugin.latest_equalizers or {}).values())
     hint = pricing_ui.charging_hint(plugin, power_w, session_active, eq_lb_active=eq_lb)
+    out_phase = easee_helpers.first_dict_value(plugin, values, CHARGER_KEYS['output_phase'])
     status_text = build_charger_status_text(
         plugin, online, session_active, power_w, status_label, laadduur, hint,
         session_cost=session_cost if easee_helpers.pricing_enabled(plugin) else None,
         day_cost=easee_helpers.safe_float(plugin, st.get('day_cost_total', 0.0), 0.0)
         if easee_helpers.pricing_enabled(plugin) else None,
         session_active_for_cost=charging_active,
+        phase_label=output_phase_label(plugin, out_phase),
     )
     domoticz_devices.update_charger_text(plugin, cid, 'Status', status_text)
     laad_phases, laad_phases_source = charger_laad_phases_from_state(plugin, values, power_w)

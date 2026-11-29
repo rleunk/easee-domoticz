@@ -1,6 +1,6 @@
 # Changelog
 
-**Language:** Release notes in English: [docs/RELEASE_1.1.9.md](docs/RELEASE_1.1.9.md) · Nederlands: [docs/nl/RELEASE_1.1.9.md](docs/nl/RELEASE_1.1.9.md) · Index: [docs/README.md](docs/README.md)
+**Language:** Release notes in English: [docs/RELEASE_1.1.10.md](docs/RELEASE_1.1.10.md) · Nederlands: [docs/nl/RELEASE_1.1.10.md](docs/nl/RELEASE_1.1.10.md) · Index: [docs/README.md](docs/README.md)
 
 Alle belangrijke wijzigingen aan dit project worden hier gedocumenteerd.
 
@@ -9,6 +9,14 @@ Het formaat is gebaseerd op [Keep a Changelog](https://keepachangelog.com/nl/1.1
 > **v1 changelog** start bij **0.1.0** op branch `v1`. Legacy v10-geschiedenis staat onder de separator **Legacy v10** hieronder.
 
 ## [Unreleased]
+
+## [1.1.10] — 2026-11-29
+
+### Added
+- **Laadpaal Status** — tijdens laden (meer dan 50 W) toont de tegel de actieve uitgangsfase uit Easee `outputPhase` (observatie 110), direct na de timer. Voorbeelden: `1-fase L2`, `3-fasen`. Zonder laadvermogen blijft die tekst weg.
+
+### Released
+- **Production release** — **1.1.10**, tag **`v1.1.10`** (2026-11-29). Zie [docs/RELEASE_1.1.10.md](docs/RELEASE_1.1.10.md).
 
 ## [1.1.9] — 2026-11-26
 

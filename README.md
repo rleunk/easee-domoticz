@@ -1,14 +1,14 @@
-# Easee Domoticz Plugin **v1** (1.1.9)
+# Easee Domoticz Plugin **v1** (1.1.10)
 
 **Language:** **English** (this page) · [Nederlands](README.nl.md)
 
 **Easee EV chargers, Equalizer (meter cupboard) and optional energy pricing (None/Manual/Tibber/ENTSO-E/EnergyZero) in Domoticz — modular plugin, custom tile icons, compact status display.**
 
-![Version](https://img.shields.io/badge/version-1.1.9-brightgreen)
+![Version](https://img.shields.io/badge/version-1.1.10-brightgreen)
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![Platform](https://img.shields.io/badge/platform-Domoticz-orange)
 
-> **Status (production):** **`main`** = **1.1.9** — energy hints read any Domoticz device, Tibber home with price data, NL/EN UI, LB phase detail; **11 tiles + LoadBal**. See [STABLE.md](STABLE.md), [VERSIONING.md](VERSIONING.md), [docs/RELEASE_1.1.9.md](docs/RELEASE_1.1.9.md).
+> **Status (production):** **`main`** = **1.1.10** — charger Status shows the output phase while charging, energy hints read any Domoticz device, Tibber home with price data, NL/EN UI, LB phase detail; **11 tiles + LoadBal**. See [STABLE.md](STABLE.md), [VERSIONING.md](VERSIONING.md), [docs/RELEASE_1.1.10.md](docs/RELEASE_1.1.10.md).
 >
 > **Legacy v10:** branch **`legacy/v10`** / tag [**v10.11.6**](https://github.com/rleunk/easee-domoticz/releases/tag/v10.11.6) — for existing v10 installs or rollback. v10 is frozen.
 >
@@ -20,11 +20,11 @@
 cd /home/USER/domoticz/plugins
 git clone https://github.com/rleunk/easee-domoticz.git Easee-Domoticz-plugin
 cd Easee-Domoticz-plugin
-git checkout main   # production 1.1.9; legacy v10: git checkout legacy/v10
+git checkout main   # production 1.1.10; legacy v10: git checkout legacy/v10
 sudo systemctl restart domoticz
 ```
 
-In Domoticz: **Setup → Hardware → Python plugins** → **Easee Domoticz plugin v1 (1.1.9)** → Easee username + password → **Create**.
+In Domoticz: **Setup → Hardware → Python plugins** → **Easee Domoticz plugin v1 (1.1.10)** → Easee username + password → **Create**.
 
 **Cost tiles:** set **Price source** (Mode9): **Tibber** (default, Mode7 token) · **ENTSO-E** (Mode24 token + markup) · **EnergyZero** (no token) · **Manual** (Fixed Mode10, Day/night or Off-peak/peak Mode11–19) · **None** (kWh and hours only, no €). Optional **Energy hints** (P1 / Solar / Home battery, Mode20–23). Optional charger names (Mode2/3/4), Equalizer name (Address).
 
@@ -61,20 +61,21 @@ In Domoticz: **Setup → Hardware → Python plugins** → **Easee Domoticz plug
 | **Language** | **Dutch** (default) or **English** (Mode30) — tile text and status |
 | **Upgrade** | `git pull` + restart hardware item |
 
-Logging: `[Easee v1.1.9][LEVEL]…` in Domoticz log.
+Logging: `[Easee v1.1.10][LEVEL]…` in Domoticz log.
 
 ## v1 releases
 
 | Version | Status |
 |---------|--------|
-| **1.1.9** | **Stable production** (`main`) — energy hints read any Domoticz device by name or Idx |
+| **1.1.10** | **Stable production** (`main`) — charger Status shows the output phase while charging |
+| **1.1.9** | Rollback — energy hints read any Domoticz device by name or Idx |
 | **1.1.8** | Rollback — Tibber uses the home that still has prices |
 | **1.1.7** | Rollback — Easee charger observations API hotfix (Sep 2026) |
 | **1.1.6** | Rollback — English UI (Mode30); charger state broken after Easee API cutoff |
 | **1.1.5** | Rollback — LB phase detail, soak confirmed Aug 2026 |
 | **1.0.0** | Previous stable — five price sources, hints, 11 tiles |
 
-See [CHANGELOG.md](CHANGELOG.md) for full history · Release notes: [docs/RELEASE_1.1.9.md](docs/RELEASE_1.1.9.md) · [docs/nl/RELEASE_1.1.9.md](docs/nl/RELEASE_1.1.9.md)
+See [CHANGELOG.md](CHANGELOG.md) for full history · Release notes: [docs/RELEASE_1.1.10.md](docs/RELEASE_1.1.10.md) · [docs/nl/RELEASE_1.1.10.md](docs/nl/RELEASE_1.1.10.md)
 
 ## Screenshots
 
@@ -95,7 +96,7 @@ See [CHANGELOG.md](CHANGELOG.md) for full history · Release notes: [docs/RELEAS
 | **Manual tariff** | Costs without API | **Manual** + Mode10–19 |
 | **ENTSO-E / EnergyZero** | Dynamic pricing | Mode9 + tokens as needed |
 
-## Devices (v1.1.9)
+## Devices (v1.1.10)
 
 ### Core
 - **Easee - Status** — online, EQ count, LB, active price source
@@ -108,7 +109,7 @@ See [CHANGELOG.md](CHANGELOG.md) for full history · Release notes: [docs/RELEAS
 
 ### Per charger
 - **[Name] - Charging** — power graph; session/today/total in Description
-- **[Name] - Status** — state, timer, hints + session/day €
+- **[Name] - Status** — state, timer, output phase while charging (`1-phase L2`, `3-phase`), hints + session/day €
 
 Details: [docs/CONFIGURATION.md](docs/CONFIGURATION.md).
 
@@ -148,7 +149,8 @@ Restart the Easee hardware item in Domoticz. See [INSTALL.md](INSTALL.md) and [S
 
 ## Releases
 
-- [**v1.1.9**](https://github.com/rleunk/easee-domoticz/releases/tag/v1.1.9) — current production
+- [**v1.1.10**](https://github.com/rleunk/easee-domoticz/releases/tag/v1.1.10) — current production
+- [**v1.1.9**](https://github.com/rleunk/easee-domoticz/releases/tag/v1.1.9) — rollback
 - [**v1.1.8**](https://github.com/rleunk/easee-domoticz/releases/tag/v1.1.8) — rollback
 - [**v1.1.7**](https://github.com/rleunk/easee-domoticz/releases/tag/v1.1.7) — rollback
 - [**v1.1.6**](https://github.com/rleunk/easee-domoticz/releases/tag/v1.1.6) — rollback (charger API broken after Sep 2026)
@@ -156,7 +158,7 @@ Restart the Easee hardware item in Domoticz. See [INSTALL.md](INSTALL.md) and [S
 
 ## Report issues
 
-[GitHub Issues](https://github.com/rleunk/easee-domoticz/issues) — mention plugin version **v1.1.9**, Domoticz version, and `[Easee v…]` log lines (no passwords).
+[GitHub Issues](https://github.com/rleunk/easee-domoticz/issues) — mention plugin version **v1.1.10**, Domoticz version, and `[Easee v…]` log lines (no passwords).
 
 ## Links
 
@@ -168,4 +170,4 @@ MIT License — [LICENSE](LICENSE)
 
 ---
 
-**Version 1.1.9** (main) — Richard Leunk
+**Version 1.1.10** (main) — Richard Leunk

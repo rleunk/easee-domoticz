@@ -475,8 +475,10 @@ Legacy (v10.10.x, niet meer bijgewerkt sinds v10.11): *Kosten & Samenvatting*, *
 ### Per Laadpaal
 ```
 [PREFIX] - [NAAM] - Laden          ← sessie/vandaag/totaal kWh in Description (v10.11+)
-[PREFIX] - [NAAM] - Status         ← incl. sessie/dag € bij Tibber (v10.11+)
+[PREFIX] - [NAAM] - Status         ← tijdens laden de uitgangsfase (`1-fase L2`, `3-fasen`) + sessie/dag €
 ```
+
+Tijdens laden (meer dan 50 W) zet de plugin Easee-observatie 110, `outputPhase`, op die Status-tegel, direct na de timer. Voorbeelden: `1-fase L1`, `1-fase L2`, `1-fase L3`, `2-fasen L1+L2`, `3-fasen`. Zonder laadvermogen blijft die tekst weg. IT-codes worden ook getoond: 11 als `1-fase L1-L2`, 13 als `1-fase L1-L3`, 15 als `1-fase L2-L3` en 22 als `2-fasen L1-L2 + L2-L3`.
 
 Legacy (v10.10.x): *Totaal & Sessie*, *Kosten (Sessie/Dag)* — verborgen (`Used=0`) na upgrade.
 

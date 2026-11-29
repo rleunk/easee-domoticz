@@ -59,6 +59,8 @@ Also: fuse limits, max import, voltage per phase.
 | Best charging, Daily overview | | |
 | LoadBal switch | | |
 
+While a charger draws more than 50 W, its **Status** tile shows Easee observation 110 (`outputPhase`) after the timer, for example `1-phase L2` or `3-phase`. The text is omitted when the charger is idle.
+
 Deprecated since v10.11 (hidden after upgrade): *Costs & Summary*, *Day report*, *Total & Session*, *Costs (Session/Day)*.
 
 ## Price source (Mode9)
