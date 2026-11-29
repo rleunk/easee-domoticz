@@ -10,6 +10,9 @@ Het formaat is gebaseerd op [Keep a Changelog](https://keepachangelog.com/nl/1.1
 
 ## [Unreleased]
 
+### Added
+- **Laadpaal Status** — tijdens laden (meer dan 50 W) toont de tegel de actieve uitgangsfase uit Easee `outputPhase` (observatie 110), direct na de timer. Voorbeelden: `1-fase L2`, `3-fasen`. Zonder laadvermogen blijft die tekst weg.
+
 ## [1.1.9] — 2026-11-26
 
 ### Fixed

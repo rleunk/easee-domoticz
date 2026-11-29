@@ -108,7 +108,7 @@ See [CHANGELOG.md](CHANGELOG.md) for full history · Release notes: [docs/RELEAS
 
 ### Per charger
 - **[Name] - Charging** — power graph; session/today/total in Description
-- **[Name] - Status** — state, timer, hints + session/day €
+- **[Name] - Status** — state, timer, output phase while charging (`1-phase L2`, `3-phase`), hints + session/day €
 
 Details: [docs/CONFIGURATION.md](docs/CONFIGURATION.md).
 

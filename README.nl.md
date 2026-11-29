@@ -146,7 +146,7 @@ Laat naamvelden leeg voor de Easee-appnaam. De **hardwarenaam** in Domoticz (bij
 
 ### Per laadpaal
 - **[Naam] - Laden** — vermogen + grafiek; sessie/vandaag/totaal kWh in Description (v10.11+)
-- **[Naam] - Status** — laadtoestand, timer, laadhint + sessie/dag € bij actieve prijsbron (v10.11+)
+- **[Naam] - Status** — laadtoestand, timer, uitgangsfase tijdens laden (`1-fase L2`, `3-fasen`), laadhint + sessie/dag € bij actieve prijsbron
 
 **Verouderd sinds v10.11** (verborgen na upgrade, `Used=0`): *Kosten & Samenvatting*, *Dagrapport*, *Totaal & Sessie*, *Kosten (Sessie/Dag)*.
 
