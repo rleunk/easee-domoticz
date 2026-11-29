@@ -1,11 +1,11 @@
 # -*- coding: utf-8 -*-
 """
-<plugin key="EaseeCloudAutoDiscoveryV1000" name="Easee Domoticz plugin v1 (1.1.9)" author="Richard Leunk" version="1.1.9"
+<plugin key="EaseeCloudAutoDiscoveryV1000" name="Easee Domoticz plugin v1 (1.1.10)" author="Richard Leunk" version="1.1.10"
         wikilink="https://wiki.domoticz.com/Developing_a_Python_plugin"
         externallink="https://github.com/rleunk/easee-domoticz">
     <description>
-        <h2>Easee Domoticz plugin v1 (1.1.9)</h2><br/>
-        <p>Easee laadpaal integratie met compacte UI (11 tegels), Prijsbron Geen/Handmatig/Tibber/ENTSO-E/EnergyZero, handmatig vast/dag-nacht/dal-piek-tarief, P1/zon/thuisbatterij-hints, Equalizer LB fase-detail (Vrij≈/Laad/Gemeten) en adaptief poll bij HTTP 429. v1 productielijn. Taal: Nederlands of English (Mode30).</p>
+        <h2>Easee Domoticz plugin v1 (1.1.10)</h2><br/>
+        <p>Easee laadpaal integratie met compacte UI (11 tegels), Prijsbron Geen/Handmatig/Tibber/ENTSO-E/EnergyZero, handmatig vast/dag-nacht/dal-piek-tarief, P1/zon/thuisbatterij-hints, Equalizer LB fase-detail (Vrij≈/Laad/Gemeten), uitgangsfase op de laadpaal-Status tijdens laden en adaptief poll bij HTTP 429. v1 productielijn. Taal: Nederlands of English (Mode30).</p>
     </description>
     <params>
         <param field="Username" label="Easee Username / telefoonnummer" width="260px" required="true"/>
