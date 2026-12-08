@@ -6,13 +6,14 @@ Dit project heeft **twee versielijnen**: **v1** (productie op `main`) en legacy 
 
 ## v1 — productie (main)
 
-v1 gebruikt **semver-tags** zonder `-stable` suffix (bijv. **`v1.1.10`**).
+v1 gebruikt **semver-tags** zonder `-stable` suffix (bijv. **`v1.1.11`**).
 
 ### Huidige stable v1
 
 | Tag | Branch | Status |
 |-----|--------|--------|
-| **`v1.1.10`** | `main` | **Aanbevolen productie** — laadpaal-Status toont de uitgangsfase tijdens laden |
+| **`v1.1.11`** | `main` | **Aanbevolen productie** — instellingenscherm en rustigere tekstlog |
+| **`v1.1.10`** | `main` | Rollback — laadpaal-Status toont de uitgangsfase tijdens laden |
 | **`v1.1.9`** | `main` | Rollback — energie-hints lezen elk Domoticz-apparaat |
 | **`v1.1.8`** | `main` | Rollback — Tibber-woning met prijsdata |
 | **`v1.1.7`** | `main` | Rollback — Easee charger observations API (Sep 2026 hotfix) |
@@ -26,11 +27,11 @@ v1 gebruikt **semver-tags** zonder `-stable` suffix (bijv. **`v1.1.10`**).
 cd /home/USER/domoticz/plugins/Easee-Domoticz-plugin
 git fetch --tags origin
 git checkout main
-# of: git checkout v1.1.10
+# of: git checkout v1.1.11
 sudo systemctl restart domoticz
 ```
 
-In Domoticz: **Setup → Hardware → Python plugins** → **Easee Domoticz plugin v1 (1.1.10)**.
+In Domoticz: **Setup → Hardware → Python plugins** → **Easee plugin v1 (1.1.11)**.
 
 **Na elke upgrade:** herstart het Easee hardware-item in Domoticz (**Setup → Hardware**).
 
@@ -46,11 +47,12 @@ sudo systemctl restart domoticz
 
 ## v1 — ontwikkeling (branch `v1`)
 
-Branch **`v1`** blijft beschikbaar voor toekomstige v1-ontwikkeling (1.2.x). Productie staat op `main` bij **1.1.10**.
+Branch **`v1`** blijft beschikbaar voor toekomstige v1-ontwikkeling (1.2.x). Productie staat op `main` bij **1.1.11**.
 
 | Versie | Status | Inhoud (kort) |
 |--------|--------|---------------|
-| **1.1.10** | **Released** | Laadpaal-Status toont de uitgangsfase tijdens laden |
+| **1.1.11** | **Released** | Instellingenscherm en rustigere tekstlog |
+| **1.1.10** | Released | Laadpaal-Status toont de uitgangsfase tijdens laden |
 | **1.1.9** | Released | Energie-hints lezen elk Domoticz-apparaat |
 | **1.1.8** | Released | Tibber-woning met prijsdata |
 | **1.1.7** | Released | Easee charger observations API hotfix |
@@ -114,7 +116,8 @@ sudo systemctl restart domoticz
 
 ### v1 (productie)
 
-- [**v1.1.10**](https://github.com/rleunk/easee-domoticz/releases/tag/v1.1.10) — Huidige productie (main)
+- [**v1.1.11**](https://github.com/rleunk/easee-domoticz/releases/tag/v1.1.11) — Huidige productie (main)
+- [**v1.1.10**](https://github.com/rleunk/easee-domoticz/releases/tag/v1.1.10) — rollback
 - [**v1.1.9**](https://github.com/rleunk/easee-domoticz/releases/tag/v1.1.9) — rollback
 - [**v1.1.8**](https://github.com/rleunk/easee-domoticz/releases/tag/v1.1.8) — rollback
 - [**v1.1.7**](https://github.com/rleunk/easee-domoticz/releases/tag/v1.1.7) — rollback

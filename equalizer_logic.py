@@ -1609,7 +1609,9 @@ def _format_phase_triple(plugin, phases, unit, decimals=1):
         elif val <= 0 and unit == 'A':
             parts.append('0.0')
         elif unit == 'V':
-            parts.append(f'{int(round(val))}' if abs(val - round(val)) < 0.5 else f'{val:.1f}')
+            parts.append(str(easee_helpers.text_bucket(val, 2)))
+        elif unit == 'A':
+            parts.append(f'{easee_helpers.text_bucket(val, 0.5):.1f}')
         elif abs(val - round(val)) < 0.05:
             parts.append(f'{int(round(val))}.0')
         else:
@@ -1850,8 +1852,12 @@ def _daily_netto_kwh(plugin, eid, import_kwh, export_kwh):
 
 def _vermogen_text(plugin, eid, power_w, export_w, net_w, import_kwh, export_kwh):
     lines = [
-        easee_i18n.t(plugin, 'eq.import_export', import_w=int(power_w), export_w=int(export_w)),
-        easee_i18n.t(plugin, 'eq.netto', net_w=int(net_w)),
+        easee_i18n.t(
+            plugin, 'eq.import_export',
+            import_w=easee_helpers.text_watts(power_w),
+            export_w=easee_helpers.text_watts(export_w),
+        ),
+        easee_i18n.t(plugin, 'eq.netto', net_w=easee_helpers.text_watts(net_w)),
     ]
     if export_w > 0:
         lines.append(easee_i18n.t(plugin, 'eq.export_active'))

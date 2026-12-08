@@ -2,14 +2,20 @@
 
 **Language / Taal:** [English](../TROUBLESHOOTING.md) · **Nederlands** (this page)
 
-> **Versies:** **main** — **1.1.6** (productie) · Legacy **v10.11.6** op branch `legacy/v10`  
+> **Versies:** **main** — **1.1.11** (productie) · Legacy **v10.11.6** op branch `legacy/v10`  
 > Installatie: [INSTALL.nl.md](../INSTALL.nl.md) · English: [INSTALL.md](../INSTALL.md) · Configuratie: [CONFIGURATION.md](CONFIGURATION.md)
 
 ## Veelvoorkomende Problemen
 
+### Instellingenscherm opent niet
+
+**Symptoom**: Na het aanklikken van de Easee-hardware verschijnen de plugin-instellingen niet. Domoticz doet dit wanneer de pluginnaam het woord Domoticz bevat én deze plugin als laatste Python-plugin geladen is (`Hardware.js` matcht dat woord vóór type 94).
+
+Vanaf **1.1.11** heet het type **Easee plugin v1 (1.1.11)**. De plugin-key is hetzelfde, bestaande hardware blijft.
+
 ### Plugin laadt niet
 
-**Symptoom**: *Easee Domoticz plugin* type niet beschikbaar in Hardware menu
+**Symptoom**: *Easee plugin* type niet beschikbaar in Hardware menu
 
 **Oplossing**:
 
