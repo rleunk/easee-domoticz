@@ -2,8 +2,14 @@
 
 **Language:** **English** · [Nederlands](nl/TROUBLESHOOTING.md)
 
-> **Versions:** **main** = **1.1.10** (production) · Legacy **v10.11.6** on `legacy/v10`  
+> **Versions:** **main** = **1.1.11** (production) · Legacy **v10.11.6** on `legacy/v10`  
 > Install: [INSTALL.md](../INSTALL.md) · Config: [CONFIGURATION.md](CONFIGURATION.md)
+
+## Hardware settings do not open
+
+**Symptom:** Clicking the Easee hardware row does not show the plugin settings. This happens in Domoticz when the plugin name contains "Domoticz" and it is the last Python plugin loaded (`Hardware.js` matches that word before type 94).
+
+From **1.1.11** the menu name is **Easee plugin v1 (1.1.11)**. The plugin key is unchanged.
 
 ## Plugin does not load
 
