@@ -194,25 +194,12 @@ _COST_LOOKUP_WARNED = set()
 _CORE_COST_LOOKUP_WARNED = set()
 _DEPRECATED_UNUSED_MARKED = set()
 
-def _toggle_cost_nvalue(plugin, session_active):
-    """Alternate nValue so Domoticz refreshes timestamp even when € amount unchanged."""
-    tick = easee_helpers.safe_int(plugin, getattr(plugin, '_cost_nvalue_tick', 0), 0) + 1
-    plugin._cost_nvalue_tick = tick
-    return tick % 2
-
-def _toggle_core_cost_nvalue(plugin):
-    tick = easee_helpers.safe_int(plugin, getattr(plugin, '_core_cost_nvalue_tick', 0), 0) + 1
-    plugin._core_cost_nvalue_tick = tick
-    return tick % 2
-
 def reset_cost_diagnostics(plugin=None):
     """Reset eenmalige kosten-diagnostiek na plugin-herstart (hardware of Domoticz)."""
     _COST_LOOKUP_WARNED.clear()
     _CORE_COST_LOOKUP_WARNED.clear()
     _DEPRECATED_UNUSED_MARKED.clear()
-    if plugin is not None:
-        plugin._cost_nvalue_tick = 0
-        plugin._core_cost_nvalue_tick = 0
+
 
 def _core_legacy_names(plugin, label):
     label = easee_helpers.clean_label(plugin, label)
@@ -498,10 +485,9 @@ def update_core_text(plugin, label, value):
                 f'Kern-tegel niet gevonden: {clean} | geprobeerd: {", ".join(tried)}',
             )
         return
-    nval = 0
-    if clean in ('Dag overzicht', 'Beste laden'):
-        nval = _toggle_core_cost_nvalue(plugin)
-    domoticz_runtime.Devices[u].Update(nValue=nval, sValue=str(value)[:4000])
+    # nValue stays 0. Flipping it made Domoticz write a LightingLog row on every poll,
+    # even when the text was unchanged. An identical Update still refreshes LastUpdate.
+    domoticz_runtime.Devices[u].Update(nValue=0, sValue=str(value)[:4000])
     if clean in ('Dag overzicht', 'Beste laden'):
         easee_logging.debug(
             'domoticz_devices',
@@ -646,11 +632,10 @@ def update_charger_costs(plugin, cid, session_cost, day_cost, session_kwh, sessi
             is_text = int(domoticz_runtime.Devices[u].SubType) == DEVICE_TYPES['Text']['Subtype']
         except Exception:
             is_text = False
-        nval = _toggle_cost_nvalue(plugin, session_active)
         if is_text:
-            domoticz_runtime.Devices[u].Update(nValue=nval, sValue=text[:4000])
+            domoticz_runtime.Devices[u].Update(nValue=0, sValue=text[:4000])
         else:
-            domoticz_runtime.Devices[u].Update(nValue=nval, sValue=easee_helpers.euro_str(plugin, session_cost))
+            domoticz_runtime.Devices[u].Update(nValue=0, sValue=easee_helpers.euro_str(plugin, session_cost))
         easee_logging.debug(
             'domoticz_devices',
             f'Kosten-tegel bijgewerkt lader {cid_key} unit {u}: {text[:120]}',
