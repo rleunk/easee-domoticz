@@ -6,11 +6,47 @@ set -euo pipefail
 
 ROOT="${ROOT:-/opt/sessy-economics-engine}"
 DB="${SESSY_DB:-}"
+DB_SOURCE="host"
 MQTT_HOST="${MQTT_HOST:-192.168.1.49}"
 MQTT_PORT="${MQTT_PORT:-1883}"
 MONTH="${NALOPEN_MONTH:-$(TZ=Europe/Amsterdam date +%Y-%m)}"
 
 cd "$ROOT"
+
+_resolve_db_path() {
+  if [[ -n "${DB:-}" ]]; then
+    return 0
+  fi
+  if docker compose ps --status running sessy-economics-engine 2>/dev/null | grep -q sessy-economics-engine; then
+    DB="$(docker compose exec -T sessy-economics-engine python3 -c "
+import yaml
+from pathlib import Path
+with open('/config/config.yaml') as f:
+    cfg = yaml.safe_load(f) or {}
+p = cfg.get('database_path') or '/data/sessy_economics.db'
+print(p)
+" 2>/dev/null | tr -d '\r')"
+    if [[ -n "$DB" ]]; then
+      DB_SOURCE="engine-container"
+      return 0
+    fi
+  fi
+  for cand in ./data/sessy_economics.db /data/sessy_economics.db ./sessy_economics.db; do
+    if [[ -f "$cand" ]]; then
+      DB="$cand"
+      DB_SOURCE="host-fallback"
+      return 0
+    fi
+  done
+}
+
+_sqlite() {
+  if [[ "$DB_SOURCE" == "engine-container" ]]; then
+    docker compose exec -T sessy-economics-engine sqlite3 "$DB" "$@"
+  else
+    sqlite3 "$DB" "$@"
+  fi
+}
 
 _load_mqtt_from_engine_config() {
   if [[ -n "${MQTT_USER:-}" ]]; then
@@ -63,14 +99,35 @@ echo ""
 echo "--- Factuur-web ---"
 docker compose logs --tail=5 sessy-factuur-web 2>/dev/null | tail -5 || true
 
-if [[ -n "${DB:-}" && -f "$DB" ]]; then
+if [[ -n "${DB:-}" ]]; then
   echo ""
-  echo "--- SQLite meta (poll / P1) ---"
-  sqlite3 "$DB" "SELECT key, substr(value,1,80) FROM meta WHERE key LIKE '%poll%' OR key LIKE 'p1%' ORDER BY key LIMIT 20;" 2>/dev/null || true
+  echo "--- Poll-tijden (meta) ---"
+  _sqlite "SELECT key, value FROM meta WHERE key IN ('last_poll_ts','p1_last_poll_ts','p1_day') ORDER BY key;" 2>/dev/null || true
+  docker compose exec -T sessy-economics-engine python3 <<'PY' 2>/dev/null || true
+from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
+import sqlite3, yaml
+with open("/config/config.yaml") as f:
+    path = (yaml.safe_load(f) or {}).get("database_path") or "/data/sessy_economics.db"
+conn = sqlite3.connect(path)
+for key in ("last_poll_ts", "p1_last_poll_ts"):
+    row = conn.execute("SELECT value FROM meta WHERE key=?", (key,)).fetchone()
+    if not row:
+        print(f"{key}: —")
+        continue
+    ts = float(row[0])
+    utc = datetime.fromtimestamp(ts, tz=timezone.utc)
+    ams = utc.astimezone(ZoneInfo("Europe/Amsterdam"))
+  print(f"{key}: {ts:.3f} → {ams.isoformat(timespec='seconds')} (Amsterdam)")
+PY
+
+  echo ""
+  echo "--- SQLite meta (poll / P1, top 20) ---"
+  _sqlite "SELECT key, substr(value,1,80) FROM meta WHERE key LIKE '%poll%' OR key LIKE 'p1%' ORDER BY key LIMIT 20;" 2>/dev/null || true
 
   echo ""
   echo "--- p1_daily $MONTH (register-kWh + €) ---"
-  sqlite3 -header -column "$DB" "
+  _sqlite -header -column "
     SELECT direction,
            ROUND(SUM(energy_kwh), 3) AS kwh,
            ROUND(SUM(total_eur), 2) AS eur,
@@ -84,14 +141,24 @@ if [[ -n "${DB:-}" && -f "$DB" ]]; then
           CASE WHEN cast(substr('${MONTH}',6,2) AS INTEGER)=12 THEN 1
                ELSE cast(substr('${MONTH}',6,2) AS INTEGER)+1 END)
     GROUP BY direction;
-  " 2>/dev/null || sqlite3 "$DB" "SELECT direction, SUM(energy_kwh), SUM(total_eur) FROM p1_daily WHERE day LIKE '${MONTH}%' GROUP BY direction;"
+  " 2>/dev/null || _sqlite "SELECT direction, SUM(energy_kwh), SUM(total_eur) FROM p1_daily WHERE day LIKE '${MONTH}%' GROUP BY direction;"
 
   echo ""
   echo "--- winst (profit) $MONTH ---"
-  sqlite3 "$DB" "SELECT ROUND(SUM(amount_eur),2) FROM realized_profit WHERE strftime('%Y-%m', recorded_at)='${MONTH}';" 2>/dev/null || true
+  _sqlite "SELECT ROUND(SUM(amount_eur),2) FROM realized_profit WHERE strftime('%Y-%m', recorded_at)='${MONTH}';" 2>/dev/null || \
+  _sqlite "SELECT ROUND(SUM(profit_eur),2) FROM realized_profits WHERE strftime('%Y-%m', created_at)='${MONTH}';" 2>/dev/null || \
+  echo "(geen realized_profit-tabel of andere kolomnaam — winst wel in stats_cache / HA MQTT)"
 else
   echo ""
   echo "(Geen DB — zet SESSY_DB=pad/naar/sessy_economics.db)"
+fi
+
+echo ""
+echo "--- Sessy API (power/status vanaf LXC-host) ---"
+if curl -fsS --max-time 5 "http://192.168.1.59/api/v1/power/status" >/dev/null 2>&1; then
+  echo "192.168.1.59/api/v1/power/status → OK"
+else
+  echo "192.168.1.59/api/v1/power/status → timeout/fout (engine skipt dan economics-tick, oude snapshot/MQTT)"
 fi
 
 echo ""
@@ -102,14 +169,17 @@ if command -v mosquitto_sub >/dev/null 2>&1; then
   if [[ -n "${MQTT_USER:-}" ]]; then
     mqtt_args+=(-u "$MQTT_USER" -P "${MQTT_PASS:-}")
   fi
-  if payload="$(mosquitto_sub "${mqtt_args[@]}" 2>&1)"; then
+  errf="$(mktemp)"
+  payload="$(mosquitto_sub "${mqtt_args[@]}" 2>"$errf" || true)"
+  if [[ -n "$payload" ]]; then
     echo "$payload"
   else
-    echo "$payload" | head -3
-    if grep -qi 'not authorised\|refused' <<<"$payload"; then
-      echo "(tip: Mosquitto op HA vereist -u/-P — zet MQTT_USER/MQTT_PASS of draai vanaf engine-container met config.yaml)"
+    sed -n '1,3p' "$errf"
+    if grep -qi 'not authorised\|refused' "$errf"; then
+      echo "(Mosquitto vereist login — nalopen.sh leest mqtt uit /config/config.yaml in de engine-container)"
     fi
   fi
+  rm -f "$errf"
 else
   echo "(mosquitto_sub niet geïnstalleerd — apt install mosquitto-clients)"
 fi
