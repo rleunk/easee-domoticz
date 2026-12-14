@@ -2,6 +2,9 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass
+from datetime import datetime, timedelta
+from urllib.parse import quote
+from zoneinfo import ZoneInfo
 
 import aiohttp
 
@@ -114,6 +117,258 @@ class HomeAssistantClient:
                 "state": states.get(eid, "—"),
             }
             for eid, label in pairs
+        ]
+
+    async def _get_json(self, path: str) -> object | None:
+        url = f"{self._base}{path}"
+        async with aiohttp.ClientSession() as session:
+            async with session.get(url, headers=self._headers) as resp:
+                if resp.status != 200:
+                    return None
+                return json.loads(await resp.text())
+
+    @staticmethod
+    def _downsample(
+        points: list[dict[str, float]], max_points: int = 360
+    ) -> list[dict[str, float]]:
+        if len(points) <= max_points:
+            return points
+        step = max(1, len(points) // max_points)
+        return points[::step]
+
+    @staticmethod
+    def _parse_history_bucket(bucket: object) -> list[dict[str, float]]:
+        points: list[dict[str, float]] = []
+        if not isinstance(bucket, list):
+            return points
+        for item in bucket:
+            if not isinstance(item, dict):
+                continue
+            st = item.get("state")
+            if st in (None, "unknown", "unavailable"):
+                continue
+            try:
+                y = float(st)
+            except (TypeError, ValueError):
+                continue
+            ts = item.get("last_changed") or item.get("last_updated")
+            if not ts:
+                continue
+            try:
+                dt = datetime.fromisoformat(str(ts).replace("Z", "+00:00"))
+                t_ms = dt.timestamp() * 1000
+            except ValueError:
+                continue
+            points.append({"x": t_ms, "y": y})
+        return sorted(points, key=lambda p: p["x"])
+
+    @staticmethod
+    def _state_at_window_start(
+        pre_window_points: list[dict[str, float]],
+        window_start_ms: float,
+    ) -> float | None:
+        before = [p for p in pre_window_points if p["x"] <= window_start_ms + 500]
+        return before[-1]["y"] if before else None
+
+    @staticmethod
+    def _aggregate_5min(points: list[dict[str, float]]) -> list[dict[str, float]]:
+        if not points:
+            return points
+        slot_ms = 5 * 60 * 1000
+        by_slot: dict[int, dict[str, float]] = {}
+        for p in points:
+            slot = int(p["x"] // slot_ms)
+            by_slot[slot] = p
+        return sorted(by_slot.values(), key=lambda x: x["x"])
+
+    @staticmethod
+    def _expand_ha_step_points(
+        points: list[dict[str, float]],
+    ) -> list[dict[str, float]]:
+        if len(points) < 2:
+            return points
+        out: list[dict[str, float]] = [points[0]]
+        for i in range(1, len(points)):
+            prev, cur = points[i - 1], points[i]
+            if cur["x"] <= prev["x"]:
+                continue
+            if prev["y"] == cur["y"]:
+                out.append(cur)
+                continue
+            t_step = cur["x"]
+            out.append({"x": t_step - 1, "y": prev["y"]})
+            out.append(cur)
+        return out
+
+    @staticmethod
+    def _build_step_series(
+        window_start_ms: float,
+        y_at_start: float | None,
+        inside: list[dict[str, float]],
+    ) -> list[dict[str, float]]:
+        inside = [p for p in inside if p["x"] >= window_start_ms - 500]
+        out: list[dict[str, float]] = []
+        if y_at_start is not None:
+            out.append({"x": window_start_ms, "y": y_at_start})
+        for p in inside:
+            if out and abs(p["x"] - out[-1]["x"]) < 500 and p["y"] == out[-1]["y"]:
+                continue
+            out.append(p)
+        out = HomeAssistantClient._aggregate_5min(out)
+        return HomeAssistantClient._expand_ha_step_points(out)
+
+    @staticmethod
+    def calendar_day_bounds() -> tuple[datetime, datetime, float, float]:
+        tz = ZoneInfo("Europe/Amsterdam")
+        now = datetime.now(tz)
+        day_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
+        day_end = day_start + timedelta(days=1)
+        return (
+            day_start,
+            day_end,
+            day_start.timestamp() * 1000,
+            day_end.timestamp() * 1000,
+        )
+
+    async def fetch_history_series(
+        self,
+        series: list[tuple[str, str, str]],
+        hours: int = 24,
+        *,
+        for_power_chart: bool = False,
+    ) -> tuple[list[dict[str, object]], dict[str, float] | None]:
+        tz = ZoneInfo("Europe/Amsterdam")
+        now = datetime.now(tz)
+        x_axis: dict[str, float] | None = None
+        if for_power_chart:
+            day_start, _day_end, day_start_ms, day_end_ms = self.calendar_day_bounds()
+            window_start = day_start
+            window_start_ms = day_start_ms
+            x_axis = {"min": day_start_ms, "max": day_end_ms}
+        else:
+            window_start = now - timedelta(hours=hours)
+            window_start_ms = window_start.timestamp() * 1000
+
+        ids = ",".join(s[0] for s in series)
+
+        pre_raw: list | None = None
+        if for_power_chart:
+            pre_from = window_start - timedelta(days=7)
+            end_iso = quote(window_start.isoformat(timespec="seconds"))
+            pre_start_iso = quote(pre_from.isoformat(timespec="seconds"))
+            pre_path = (
+                f"/api/history/period/{pre_start_iso}"
+                f"?filter_entity_id={ids}&end_time={end_iso}"
+                f"&minimal_response&no_attributes=true"
+            )
+            pre_raw = await self._get_json(pre_path)
+            if not isinstance(pre_raw, list):
+                pre_raw = None
+
+        start_iso = quote(window_start.isoformat(timespec="seconds"))
+        path = (
+            f"/api/history/period/{start_iso}"
+            f"?filter_entity_id={ids}&minimal_response&no_attributes=true"
+        )
+        raw = await self._get_json(path)
+        if not isinstance(raw, list):
+            return [], x_axis
+
+        out: list[dict[str, object]] = []
+        for idx, (eid, label, color) in enumerate(series):
+            bucket = raw[idx] if idx < len(raw) else []
+            points = self._parse_history_bucket(bucket)
+            if for_power_chart:
+                pre_bucket = pre_raw[idx] if pre_raw and idx < len(pre_raw) else []
+                pre_points = self._parse_history_bucket(pre_bucket)
+                y0 = self._state_at_window_start(pre_points, window_start_ms)
+                points = self._build_step_series(window_start_ms, y0, points)
+            else:
+                points = self._downsample(points)
+            out.append(
+                {
+                    "label": label,
+                    "entity_id": eid,
+                    "borderColor": color,
+                    "backgroundColor": color,
+                    "data": points,
+                }
+            )
+        return out, x_axis
+
+    async def fetch_price_bars_24h(self) -> list[dict[str, object]]:
+        """Day-ahead bars from sensor.sessy_dynamisch_plan (zoals HA apex chart)."""
+        raw = await self._get_json("/api/states/sensor.sessy_dynamisch_plan")
+        if not isinstance(raw, dict):
+            return await self._fetch_price_history_fallback()
+
+        attrs = raw.get("attributes") or {}
+        bars = attrs.get("bars")
+        rows: list[tuple[float, float, str]] = []
+        if isinstance(bars, list) and bars:
+            for b in bars:
+                if not isinstance(b, (list, tuple)) or len(b) < 2:
+                    continue
+                t_raw, price = b[0], b[1]
+                mode = str(b[2]) if len(b) > 2 else "i"
+                t_ms = float(t_raw) * 1000 if float(t_raw) < 1e12 else float(t_raw)
+                try:
+                    rows.append((t_ms, float(price), mode))
+                except (TypeError, ValueError):
+                    continue
+        else:
+            slots = attrs.get("slots")
+            if isinstance(slots, list):
+                for s in slots:
+                    if not isinstance(s, dict):
+                        continue
+                    iso = s.get("start_iso")
+                    if not iso:
+                        continue
+                    try:
+                        dt = datetime.fromisoformat(str(iso).replace("Z", "+00:00"))
+                        mode = s.get("mode", "idle")
+                        m = (
+                            "c"
+                            if mode == "charge"
+                            else "d"
+                            if mode == "discharge"
+                            else "i"
+                        )
+                        rows.append(
+                            (dt.timestamp() * 1000, float(s.get("price_eur", 0)), m)
+                        )
+                    except (TypeError, ValueError):
+                        continue
+
+        if not rows:
+            return await self._fetch_price_history_fallback()
+
+        _, _day_end, day_start_ms, day_end_ms = self.calendar_day_bounds()
+        rows = [r for r in rows if day_start_ms <= r[0] < day_end_ms]
+
+        colors = {"c": "#43a047", "d": "#fb8c00", "i": "#5c6bc0"}
+        return [
+            {
+                "x": t,
+                "y": p,
+                "backgroundColor": colors.get(m, colors["i"]),
+            }
+            for t, p, m in rows
+        ]
+
+    async def _fetch_price_history_fallback(self) -> list[dict[str, object]]:
+        series, _x = await self.fetch_history_series(
+            [
+                ("sensor.sessy_inkoopprijs", "Inkoop (engine)", "#42a5f5"),
+            ],
+            hours=24,
+        )
+        if not series:
+            return []
+        data = series[0].get("data") or []
+        return [
+            {"x": p["x"], "y": p["y"], "backgroundColor": "#42a5f5"} for p in data
         ]
 
     async def push_factuur_confirm(
