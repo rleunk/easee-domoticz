@@ -42,7 +42,31 @@ print(p)
 
 _sqlite() {
   if [[ "$DB_SOURCE" == "engine-container" ]]; then
-    docker compose exec -T sessy-economics-engine sqlite3 "$DB" "$@"
+    if docker compose exec -T sessy-economics-engine sh -c 'command -v sqlite3' >/dev/null 2>&1; then
+      docker compose exec -T sessy-economics-engine sqlite3 "$DB" "$@"
+    else
+      local q="$*"
+      docker compose exec -T sessy-economics-engine python3 -c "
+import sqlite3, sys
+conn = sqlite3.connect('$DB')
+sql = sys.stdin.read()
+try:
+    cur = conn.execute(sql)
+    if sql.lstrip().lower().startswith('select'):
+        cols = [d[0] for d in (cur.description or [])]
+        if cols:
+            print(' | '.join(cols))
+            print('-' * (3 * len(cols)))
+        for row in cur:
+            print(' | '.join(str(x) for x in row))
+    conn.commit()
+except Exception as e:
+    print(e, file=sys.stderr)
+    sys.exit(1)
+finally:
+    conn.close()
+" <<<"$q"
+    fi
   else
     sqlite3 "$DB" "$@"
   fi
@@ -165,7 +189,7 @@ if command -v mosquitto_sub >/dev/null 2>&1; then
   errf="$(mktemp)"
   payload="$(mosquitto_sub "${mqtt_args[@]}" 2>"$errf" || true)"
   if [[ -z "$payload" ]]; then
-    mqtt_args[4]='sessy/economics/status'
+    mqtt_args[5]='sessy/economics/status'
     payload="$(mosquitto_sub "${mqtt_args[@]}" 2>>"$errf" || true)"
   fi
   if [[ -n "$payload" ]]; then
