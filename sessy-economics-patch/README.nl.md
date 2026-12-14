@@ -80,7 +80,17 @@ bash scripts/nalopen.sh
 De Economics-tab leest **`sensor.sessy_laatste_poll`** (MQTT). Als die entiteit niet elke ~60s ververst, blijft een oude ISO-tijd staan terwijl **engine online** en andere sensoren wél meebewegen.
 
 1. In HA: vergelijk `sensor.sessy_laatste_poll` met **`sensor.sessy_engine_health`** → attribuut `last_poll` (vaak wél actueel).
-2. Op LXC: `mosquitto_sub -h 192.168.1.49 -t 'sessy/economics/health' -C 1` — bevat JSON `last_poll`?
+2. Op LXC (MQTT **met login**, zelfde als `config.yaml` → `mqtt:`):
+
+```bash
+cd /opt/sessy-economics-engine
+read MQTT_USER MQTT_PASS < <(docker compose exec -T sessy-economics-engine python3 -c \
+  "import yaml; m=(yaml.safe_load(open('/config/config.yaml')) or {}).get('mqtt') or {}; print(m.get('username',''), m.get('password',''))")
+mosquitto_sub -h 192.168.1.49 -u "$MQTT_USER" -P "$MQTT_PASS" \
+  -t 'sessy/economics/health' -C 1 -W 15
+```
+
+Of: `bash scripts/nalopen.sh` (laadt credentials automatisch uit de engine).
 3. Package `sessy_economics_engine.yaml` op .49 opnieuw laden; daarna engine-container herstarten.
 
 `ha_client.py` (factuur push + grafieken) staat apart in deze patch; deploy via raw GitHub of sync vanaf `easee-domoticz`.

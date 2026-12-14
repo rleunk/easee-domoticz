@@ -7,9 +7,36 @@ set -euo pipefail
 ROOT="${ROOT:-/opt/sessy-economics-engine}"
 DB="${SESSY_DB:-}"
 MQTT_HOST="${MQTT_HOST:-192.168.1.49}"
+MQTT_PORT="${MQTT_PORT:-1883}"
 MONTH="${NALOPEN_MONTH:-$(TZ=Europe/Amsterdam date +%Y-%m)}"
 
 cd "$ROOT"
+
+_load_mqtt_from_engine_config() {
+  if [[ -n "${MQTT_USER:-}" ]]; then
+    return 0
+  fi
+  if ! docker compose ps --status running sessy-economics-engine 2>/dev/null | grep -q sessy-economics-engine; then
+    return 1
+  fi
+  # Zelfde mqtt:-sectie als de engine (config.yaml in container)
+  # shellcheck disable=SC1090
+  eval "$(
+    docker compose exec -T sessy-economics-engine python3 <<'PY' 2>/dev/null || true
+import shlex
+import yaml
+with open("/config/config.yaml") as f:
+    cfg = yaml.safe_load(f) or {}
+m = cfg.get("mqtt") or {}
+print(f"MQTT_USER={shlex.quote(str(m.get('username') or ''))}")
+print(f"MQTT_PASS={shlex.quote(str(m.get('password') or ''))}")
+print(f"MQTT_HOST_CFG={shlex.quote(str(m.get('host') or ''))}")
+print(f"MQTT_PORT_CFG={shlex.quote(str(m.get('port') or ''))}")
+PY
+  )"
+  if [[ -n "${MQTT_HOST_CFG:-}" ]]; then MQTT_HOST="$MQTT_HOST_CFG"; fi
+  if [[ -n "${MQTT_PORT_CFG:-}" ]]; then MQTT_PORT="$MQTT_PORT_CFG"; fi
+}
 
 if [[ -z "$DB" ]]; then
   if [[ -f docker-compose.yml ]]; then
@@ -68,11 +95,23 @@ else
 fi
 
 echo ""
-echo "--- MQTT health (1 bericht, ${MQTT_HOST}) ---"
+echo "--- MQTT health (1 bericht, ${MQTT_HOST}:${MQTT_PORT}) ---"
 if command -v mosquitto_sub >/dev/null 2>&1; then
-  timeout 12 mosquitto_sub -h "$MQTT_HOST" -t 'sessy/economics/health' -C 1 2>/dev/null || echo "(geen bericht binnen 12s)"
+  _load_mqtt_from_engine_config || true
+  mqtt_args=(-h "$MQTT_HOST" -p "$MQTT_PORT" -t 'sessy/economics/health' -C 1 -W 12)
+  if [[ -n "${MQTT_USER:-}" ]]; then
+    mqtt_args+=(-u "$MQTT_USER" -P "${MQTT_PASS:-}")
+  fi
+  if payload="$(mosquitto_sub "${mqtt_args[@]}" 2>&1)"; then
+    echo "$payload"
+  else
+    echo "$payload" | head -3
+    if grep -qi 'not authorised\|refused' <<<"$payload"; then
+      echo "(tip: Mosquitto op HA vereist -u/-P — zet MQTT_USER/MQTT_PASS of draai vanaf engine-container met config.yaml)"
+    fi
+  fi
 else
-  echo "(mosquitto_sub niet geïnstalleerd — optioneel: apt install mosquitto-clients)"
+  echo "(mosquitto_sub niet geïnstalleerd — apt install mosquitto-clients)"
 fi
 
 echo ""
