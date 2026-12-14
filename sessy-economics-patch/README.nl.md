@@ -98,3 +98,17 @@ Of: `bash scripts/nalopen.sh` (laadt credentials automatisch uit de engine).
 3. Package `sessy_economics_engine.yaml` op .49 opnieuw laden; daarna engine-container herstarten.
 
 `ha_client.py` (factuur push + grafieken) staat apart in deze patch; deploy via raw GitHub of sync vanaf `easee-domoticz`.
+
+### Engine-container gebruikt `/app` uit de image
+
+`vendor/` staat meestal **wel** als volume (`/app/vendor` ← host `vendor/`).  
+`sessy_economics_engine/runner.py` op de host wordt **niet** altijd gemount — die draait uit de **Docker-image**.
+
+- **`ImportError: resolve_price_source`**: patch `vendor/sessy_economics/pricing.py` op de host:
+
+```bash
+bash scripts/patch-pricing-resolve.sh
+docker compose restart sessy-economics-engine
+```
+
+- Nieuwe `runner.py` op de host alleen actief na **`docker compose build --no-cache sessy-economics-engine`** (of compose-volume naar `/app/sessy_economics_engine`).
