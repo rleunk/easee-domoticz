@@ -21,12 +21,7 @@ from sessy_economics.economics import (
     STATE_LAST_IMPORT_WH,
     STATE_LAST_POLL_TS,
 )
-from sessy_economics.pricing import (
-    EconomicsConfig,
-    PriceCache,
-    PriceContext,
-    resolve_price_source,
-)
+from sessy_economics.pricing import EconomicsConfig, PriceCache, PriceContext
 
 from .config import EngineConfig
 from .mqtt_client import MqttBridge
@@ -102,16 +97,14 @@ class EngineRunner:
                 self._last_snapshot = snapshot
                 self._last_poll_ts = time.time()
                 self._last_poll_error = None
-                self._mqtt.publish_snapshot(
-                    snapshot, health=self._build_health()
-                )
+                self._publish_mqtt(snapshot)
             except TimeoutError:
                 self._last_poll_error = "poll timeout"
                 _LOGGER.warning(
                     "Poll timed out after %.0fs; keeping last snapshot",
                     _UPDATE_TIMEOUT_S,
                 )
-                self._mqtt.publish_health(self._build_health())
+                self._publish_mqtt(None)
             except Exception as exc:
                 self._last_poll_error = str(exc)[:200]
                 _LOGGER.exception("Poll failed")
@@ -119,7 +112,7 @@ class EngineRunner:
                     await self._db.rollback()
                 except Exception:
                     _LOGGER.debug("DB rollback after poll failure failed", exc_info=True)
-                self._mqtt.publish_health(self._build_health())
+                self._publish_mqtt(None)
             try:
                 await self._fetch_and_publish_plan()
             except Exception:
@@ -246,6 +239,35 @@ class EngineRunner:
             p1_export_register_wh=ctx.p1_export_register_wh,
         )
 
+    @staticmethod
+    def _resolve_price_source(cache: PriceCache, now: float) -> str:
+        try:
+            from sessy_economics.pricing import resolve_price_source
+
+            return resolve_price_source(cache, now)
+        except (ImportError, AttributeError, TypeError):
+            for attr in (
+                "import_mqtt_at",
+                "spot_mqtt_at",
+                "tax_mqtt_at",
+                "export_mqtt_at",
+            ):
+                ts = getattr(cache, attr, None)
+                if ts is not None and now - float(ts) < 900:
+                    return "mqtt"
+            return "mqtt"
+
+    def _publish_mqtt(self, snapshot: EconomicsSnapshot | None) -> None:
+        health = self._build_health()
+        if snapshot is not None:
+            try:
+                self._mqtt.publish_snapshot(snapshot, health=health)
+            except TypeError:
+                self._mqtt.publish_snapshot(snapshot)
+        publish_health = getattr(self._mqtt, "publish_health", None)
+        if callable(publish_health):
+            publish_health(health)
+
     def _build_health(self) -> dict[str, Any]:
         now = time.time()
         poll_ts = self._last_poll_ts or now
@@ -255,11 +277,11 @@ class EngineRunner:
             "last_poll": datetime.fromtimestamp(
                 poll_ts, tz=timezone.utc
             ).isoformat(),
-            "price_source": resolve_price_source(cache, now),
+            "price_source": self._resolve_price_source(cache, now),
             "energy_from_power": int(self._energy_from_power),
             "mqtt_connected": self._mqtt.is_connected,
-            "import_price_age_s": age(cache.import_mqtt_at),
-            "spot_price_age_s": age(cache.spot_mqtt_at),
+            "import_price_age_s": age(getattr(cache, "import_mqtt_at", None)),
+            "spot_price_age_s": age(getattr(cache, "spot_mqtt_at", None)),
             "last_error": self._last_poll_error,
             "stored_kwh": round(self._engine.inventory.stored_kwh, 3),
         }
