@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import time
+from datetime import datetime, timezone
 from typing import Any
 
 import aiohttp
@@ -20,7 +21,12 @@ from sessy_economics.economics import (
     STATE_LAST_IMPORT_WH,
     STATE_LAST_POLL_TS,
 )
-from sessy_economics.pricing import EconomicsConfig, PriceCache, PriceContext
+from sessy_economics.pricing import (
+    EconomicsConfig,
+    PriceCache,
+    PriceContext,
+    resolve_price_source,
+)
 
 from .config import EngineConfig
 from .mqtt_client import MqttBridge
@@ -49,6 +55,8 @@ class EngineRunner:
         self._last_snapshot: EconomicsSnapshot | None = None
         self._energy_from_power = False
         self._running = False
+        self._last_poll_ts: float | None = None
+        self._last_poll_error: str | None = None
 
     async def start(self) -> None:
         self._session = aiohttp.ClientSession()
@@ -92,18 +100,26 @@ class EngineRunner:
                     self._poll_economics(), timeout=_UPDATE_TIMEOUT_S
                 )
                 self._last_snapshot = snapshot
-                self._mqtt.publish_snapshot(snapshot)
+                self._last_poll_ts = time.time()
+                self._last_poll_error = None
+                self._mqtt.publish_snapshot(
+                    snapshot, health=self._build_health()
+                )
             except TimeoutError:
+                self._last_poll_error = "poll timeout"
                 _LOGGER.warning(
                     "Poll timed out after %.0fs; keeping last snapshot",
                     _UPDATE_TIMEOUT_S,
                 )
-            except Exception:
+                self._mqtt.publish_health(self._build_health())
+            except Exception as exc:
+                self._last_poll_error = str(exc)[:200]
                 _LOGGER.exception("Poll failed")
                 try:
                     await self._db.rollback()
                 except Exception:
                     _LOGGER.debug("DB rollback after poll failure failed", exc_info=True)
+                self._mqtt.publish_health(self._build_health())
             try:
                 await self._fetch_and_publish_plan()
             except Exception:
@@ -229,6 +245,24 @@ class EngineRunner:
             p1_import_register_wh=ctx.p1_import_register_wh,
             p1_export_register_wh=ctx.p1_export_register_wh,
         )
+
+    def _build_health(self) -> dict[str, Any]:
+        now = time.time()
+        poll_ts = self._last_poll_ts or now
+        cache = self._price_cache
+        age = lambda ts: round(now - ts, 0) if ts else None  # noqa: E731
+        return {
+            "last_poll": datetime.fromtimestamp(
+                poll_ts, tz=timezone.utc
+            ).isoformat(),
+            "price_source": resolve_price_source(cache, now),
+            "energy_from_power": int(self._energy_from_power),
+            "mqtt_connected": self._mqtt.is_connected,
+            "import_price_age_s": age(cache.import_mqtt_at),
+            "spot_price_age_s": age(cache.spot_mqtt_at),
+            "last_error": self._last_poll_error,
+            "stored_kwh": round(self._engine.inventory.stored_kwh, 3),
+        }
 
     def diagnostics(self) -> dict[str, Any]:
         inv = self._engine.inventory

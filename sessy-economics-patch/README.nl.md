@@ -79,6 +79,8 @@ bash scripts/nalopen.sh
 
 De Economics-tab leest **`sensor.sessy_laatste_poll`** (MQTT), gekoppeld aan meta **`p1_last_poll_ts`**. In register-modus (DSMR Wh) werd die timestamp **niet** ververst — alleen bij W-integratie. Fix in `p1_accounting.py` (dec 2026): na register-delta ook `p1_last_poll_ts` zetten, daarna engine herstarten.
 
+**MQTT `sessy/economics/health`** en topic **`…/last_poll`** zijn **retained**. Zonder verse `publish_health` na elke poll blijft nov 2026 in Mosquitto staan (check: `stored_kwh` in health-json ≪ live dashboard). Fix: `runner.py` zet `_last_poll_ts` en roept `publish_snapshot(..., health=…)` aan; daarna engine herstarten.
+
 Als de entiteit niet elke ~60s ververst, blijft een oude ISO-tijd staan terwijl **engine online** en andere sensoren wél meebewegen.
 
 1. In HA: vergelijk `sensor.sessy_laatste_poll` met **`sensor.sessy_engine_health`** → attribuut `last_poll` (vaak wél actueel).
