@@ -74,18 +74,11 @@ PY
   if [[ -n "${MQTT_PORT_CFG:-}" ]]; then MQTT_PORT="$MQTT_PORT_CFG"; fi
 }
 
-if [[ -z "$DB" ]]; then
-  if [[ -f docker-compose.yml ]]; then
-  DB=$(grep -E 'SESSY_DB|sessy.*\.db' docker-compose.yml 2>/dev/null | head -1 || true)
-  fi
-  for cand in /data/sessy_economics.db ./data/sessy_economics.db ./sessy_economics.db; do
-    if [[ -f "$cand" ]]; then DB="$cand"; break; fi
-  done
-fi
+_resolve_db_path
 
 echo "========== $(date -Iseconds) nalopen (maand=$MONTH) =========="
 echo "ROOT=$ROOT"
-echo "DB=${DB:-<niet gevonden>}"
+echo "DB=${DB:-<niet gevonden>} (${DB_SOURCE})"
 
 echo ""
 echo "--- Docker ---"
@@ -118,7 +111,7 @@ for key in ("last_poll_ts", "p1_last_poll_ts"):
     ts = float(row[0])
     utc = datetime.fromtimestamp(ts, tz=timezone.utc)
     ams = utc.astimezone(ZoneInfo("Europe/Amsterdam"))
-  print(f"{key}: {ts:.3f} → {ams.isoformat(timespec='seconds')} (Amsterdam)")
+    print(f"{key}: {ts:.3f} → {ams.isoformat(timespec='seconds')} (Amsterdam)")
 PY
 
   echo ""
@@ -171,10 +164,15 @@ if command -v mosquitto_sub >/dev/null 2>&1; then
   fi
   errf="$(mktemp)"
   payload="$(mosquitto_sub "${mqtt_args[@]}" 2>"$errf" || true)"
+  if [[ -z "$payload" ]]; then
+    mqtt_args[4]='sessy/economics/status'
+    payload="$(mosquitto_sub "${mqtt_args[@]}" 2>>"$errf" || true)"
+  fi
   if [[ -n "$payload" ]]; then
     echo "$payload"
   else
     sed -n '1,3p' "$errf"
+    echo "(geen retained/push op health/status — engine publiceert bij succesvolle poll)"
     if grep -qi 'not authorised\|refused' "$errf"; then
       echo "(Mosquitto vereist login — nalopen.sh leest mqtt uit /config/config.yaml in de engine-container)"
     fi
