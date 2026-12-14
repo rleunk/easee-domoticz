@@ -77,7 +77,9 @@ bash scripts/nalopen.sh
 
 ### “Laatste poll” blijft oud in factuur-web / HA
 
-De Economics-tab leest **`sensor.sessy_laatste_poll`** (MQTT). Als die entiteit niet elke ~60s ververst, blijft een oude ISO-tijd staan terwijl **engine online** en andere sensoren wél meebewegen.
+De Economics-tab leest **`sensor.sessy_laatste_poll`** (MQTT), gekoppeld aan meta **`p1_last_poll_ts`**. In register-modus (DSMR Wh) werd die timestamp **niet** ververst — alleen bij W-integratie. Fix in `p1_accounting.py` (dec 2026): na register-delta ook `p1_last_poll_ts` zetten, daarna engine herstarten.
+
+Als de entiteit niet elke ~60s ververst, blijft een oude ISO-tijd staan terwijl **engine online** en andere sensoren wél meebewegen.
 
 1. In HA: vergelijk `sensor.sessy_laatste_poll` met **`sensor.sessy_engine_health`** → attribuut `last_poll` (vaak wél actueel).
 2. Op LXC (MQTT **met login**, zelfde als `config.yaml` → `mqtt:`):

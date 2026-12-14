@@ -208,6 +208,8 @@ async def update_p1_accounting(
                 import_register_wh=p1_import_register_wh,
                 export_register_wh=p1_export_register_wh,
             )
+            # Was only updated in W-integratiepad; HA/factuur-web tonen p1_last_poll_ts.
+            await db.set_state(STATE_P1_LAST_TS, str(now_ts), commit=False)
         except Exception as err:
             _LOGGER.warning("P1 register integration failed: %s", err)
     elif p1_import_w is not None or p1_export_w is not None:
