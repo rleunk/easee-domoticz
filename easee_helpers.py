@@ -431,6 +431,25 @@ def kw_to_watts(plugin, value):
         return int(round(x * 1000.0))
     return int(round(x))
 
+def text_bucket(value, step):
+    """Round a live reading onto a step so a text tile does not log every flicker.
+
+    Domoticz writes a LightingLog row whenever a text device's nValue or sValue
+    changes, and still refreshes LastUpdate when both stay the same.
+    """
+    number = float(value)
+    if step <= 0:
+        return number
+    bucket = math.floor((number / float(step)) + 0.5) * float(step)
+    if abs(step - round(step)) < 1e-9:
+        return int(bucket)
+    return round(bucket, 1)
+
+
+def text_watts(value):
+    return text_bucket(value, 50)
+
+
 def format_amp(plugin, value):
     x = safe_float(plugin, value, 0.0)
     if x <= 0:

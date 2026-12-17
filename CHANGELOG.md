@@ -1,6 +1,6 @@
 # Changelog
 
-**Language:** Release notes in English: [docs/RELEASE_1.1.10.md](docs/RELEASE_1.1.10.md) · Nederlands: [docs/nl/RELEASE_1.1.10.md](docs/nl/RELEASE_1.1.10.md) · Index: [docs/README.md](docs/README.md)
+**Language:** Release notes in English: [docs/RELEASE_1.1.11.md](docs/RELEASE_1.1.11.md) · Nederlands: [docs/nl/RELEASE_1.1.11.md](docs/nl/RELEASE_1.1.11.md) · Index: [docs/README.md](docs/README.md)
 
 Alle belangrijke wijzigingen aan dit project worden hier gedocumenteerd.
 
@@ -9,6 +9,16 @@ Het formaat is gebaseerd op [Keep a Changelog](https://keepachangelog.com/nl/1.1
 > **v1 changelog** start bij **0.1.0** op branch `v1`. Legacy v10-geschiedenis staat onder de separator **Legacy v10** hieronder.
 
 ## [Unreleased]
+
+## [1.1.11] — 2026-12-08
+
+### Fixed
+- **Hardware-instellingen** — de pluginnaam is `Easee plugin v1 (1.1.11)`. Het woord Domoticz in de naam liet Domoticz (`Hardware.js`) het instellingenscherm overslaan wanneer deze plugin als laatste Python-plugin geladen werd. De plugin-key `EaseeCloudAutoDiscoveryV1000` is ongewijzigd, dus bestaande hardware en tegels blijven behouden.
+- **Tekstlog** — Dag overzicht en Beste laden wisselden elke poll van `nValue`. Domoticz schrijft dan een logregel, ook als de tekst gelijk blijft. `nValue` blijft nu 0. Een gelijke update ververst nog wel "Laatst gezien".
+- **Meterkast-tekst** — spanning op de Status-tegel in stappen van 2 V, stroom in stappen van 0,5 A, vermogen in stappen van 50 W, en de kWh-regels op Vermogen op 0,1 kWh. De grafiektegels (Laden, Totaal) houden de fijnere waarden.
+
+### Released
+- **Production release** — **1.1.11**, tag **`v1.1.11`** (2026-12-08). Zie [docs/RELEASE_1.1.11.md](docs/RELEASE_1.1.11.md).
 
 ## [1.1.10] — 2026-11-29
 

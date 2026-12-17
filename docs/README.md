@@ -2,7 +2,7 @@
 
 **Language:** **English** · [Nederlands / Dutch](../README.nl.md)
 
-Documentation for the Easee Domoticz plugin **v1.1.10**.
+Documentation for the Easee Domoticz plugin **v1.1.11**.
 
 | Document | Description |
 |----------|-------------|
@@ -13,7 +13,8 @@ Documentation for the Easee Domoticz plugin **v1.1.10**.
 | [CONFIGURATION.md](CONFIGURATION.md) | Hardware parameters |
 | [TROUBLESHOOTING.md](TROUBLESHOOTING.md) | Common problems |
 | [GIT_SETUP.md](GIT_SETUP.md) | Git clone & PAT |
-| [RELEASE_1.1.10.md](RELEASE_1.1.10.md) | Current release notes |
+| [RELEASE_1.1.11.md](RELEASE_1.1.11.md) | Current release notes |
+| [RELEASE_1.1.10.md](RELEASE_1.1.10.md) | Previous release |
 | [RELEASE_1.1.9.md](RELEASE_1.1.9.md) | Previous release |
 
 Shared: [CHANGELOG.md](../CHANGELOG.md) · [LICENSE](../LICENSE)
